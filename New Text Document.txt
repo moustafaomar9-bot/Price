@@ -1,0 +1,168 @@
+%%writefile Price.py
+import streamlit as st
+import pandas as pd
+from datetime import datetime
+import io
+
+# إعدادات الصفحة
+st.set_page_config(page_title="Price Report Generator", layout="wide")
+
+# --- تنسيق CSS المحدث: محاذاة لليسار، خط عريض، وعرض محدد ---
+st.markdown("""
+<style>
+    /* إلغاء التوسيط وجعل المحتوى يبدأ من اليسار تحت العنوان مباشرة */
+    .report-table-container {
+        display: block;
+        margin: 10px 0 30px 0; /* مسافة بسيطة تحت العنوان */
+    }
+
+    /* الجدول ملموم (400px) والخط عريض جداً */
+    .report-table {
+        width: 100%;
+        max-width: 400px; /* العرض المطلوب */
+        border-collapse: collapse;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        border-radius: 5px;
+        overflow: hidden;
+    }
+
+    /* رأس الجدول - كحلي وخط عريض */
+    .report-table th {
+        background-color: #4b5e97 !important;
+        color: white !important;
+        padding: 10px;
+        text-align: center;
+        border: 1px solid #ddd;
+        font-weight: 900 !important; /* Bold جداً */
+        font-size: 1.1rem;
+    }
+
+    /* خلايا الجدول - خط عريض وواضح */
+    .report-table td {
+        padding: 8px;
+        text-align: center;
+        border: 1px solid #ddd;
+        font-weight: 800 !important; /* Bold */
+        color: #1e293b;
+        font-size: 1rem;
+    }
+
+    /* صف الإجمالي - أخضر وخط عريض */
+    .total-row {
+        background-color: #d1e7dd !important;
+    }
+    
+    .total-row td {
+        color: #0f5132 !important;
+        font-weight: 900 !important; /* أقصى درجة Bold */
+    }
+    
+    /* محاذاة العناوين الفرعية لليسار لتكون فوق الجدول تماماً */
+    .stSubheader {
+        text-align: left !important;
+        margin-bottom: 5px !important;
+    }
+    
+</style>
+""", unsafe_allow_html=True)
+
+# --- واجهة التحكم الجانبية (Sidebar) ---
+st.sidebar.header("⚙️ إعدادات التقارير")
+
+with st.sidebar.expander("تعديل مسميات الأسعار", expanded=False):
+    p500_label = st.text_input("Sec 500 (Old)", "Sec 500 (Old)")
+    p520_label = st.text_input("Sec 520 (New)", "Sec 520 (New)")
+    p620_label = st.text_input("Basic 620 (Old)", "Basic 620 (Old)")
+    p650_label = st.text_input("Basic 650 (New)", "Basic 650 (New)")
+    p1000_label = st.text_input("2 years 1000", "2 years 1000")
+    p1350_label = st.text_input("3 years 1350", "3 years 1350")
+
+price_categories = {500: p500_label, 520: p520_label, 620: p620_label, 650: p650_label, 1000: p1000_label, 1350: p1350_label}
+
+st.sidebar.subheader("الفترة الزمنية")
+default_date = datetime.now().date()
+start_date = st.sidebar.date_input("Start Date", default_date)
+end_date = st.sidebar.date_input("End Date", default_date)
+daily_date = st.sidebar.date_input("Daily Date", default_date)
+
+# --- الواجهة الرئيسية ---
+st.title("📊 Price Report Generator")
+uploaded_file = st.file_uploader("رفع ملف الإكسيل", type=["xlsx", "xls"])
+
+if uploaded_file:
+    try:
+        df = pd.read_excel(uploaded_file)
+        df['Product Date'] = pd.to_datetime(df['Product Date'], dayfirst=True, errors='coerce')
+        df = df.dropna(subset=['Product Date'])
+        
+        # الفلاتر (الحالات، الفرق، Agent Code)
+        excluded_status = ['Deleted', 'Destroyed', 'Pending Destroyed']
+        df = df[~df['Product Status'].isin(excluded_status)]
+        df = df[~df['Team Name'].str.contains('NCC|OLM', na=False)]
+        
+        if 'Agent Code' in df.columns:
+            df['Agent Code'] = df['Agent Code'].astype(str)
+            df = df[df['Agent Code'] != '201101']
+        
+        valid_prices = list(price_categories.keys())
+        df = df[df['Price'].isin(valid_prices)]
+
+        mask = (df['Product Date'].dt.date >= start_date) & (df['Product Date'].dt.date <= end_date)
+        filtered_df = df.loc[mask]
+
+        def display_custom_table(title, data, is_daily=False):
+            st.subheader(title)
+            work_df = data[data['Product Date'].dt.date == daily_date] if is_daily else data
+            
+            if not work_df.empty:
+                summary = work_df.groupby('Price')['Price'].count().rename('Count').reset_index()
+                summary['Category'] = summary['Price'].map(price_categories)
+                summary = summary.sort_values('Price')
+                total = summary['Count'].sum()
+
+                # عرض الجدول محاذي لليسار تحت العنوان مباشرة
+                html = f"""
+                <div class="report-table-container">
+                    <table class="report-table">
+                        <thead>
+                            <tr><th>Price Category</th><th>Total Count</th></tr>
+                        </thead>
+                        <tbody>
+                """
+                for _, row in summary.iterrows():
+                    html += f"<tr><td>{row['Category']}</td><td>{row['Count']}</td></tr>"
+                
+                html += f"""
+                            <tr class="total-row"><td>Total Units</td><td>{total}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                """
+                st.markdown(html, unsafe_allow_html=True)
+            else:
+                st.warning(f"لا توجد بيانات لـ: {title}")
+
+        # تقسيم البيانات
+        non_mmc = filtered_df[~filtered_df['Product Name'].str.contains('MMC', na=False)]
+        mmc = filtered_df[filtered_df['Product Name'].str.contains('MMC', na=False)]
+
+        # التبويبات
+        tab1, tab2 = st.tabs(["📌 Standard Reports", "💎 MMC Reports"])
+
+        s_date_str = start_date.strftime('%d/%m/%Y')
+        e_date_str = end_date.strftime('%d/%m/%Y')
+        d_date_str = daily_date.strftime('%d/%m/%Y')
+
+        with tab1:
+            display_custom_table(f"Overall: {s_date_str} to {e_date_str}", non_mmc)
+            display_custom_table(f"Daily: {d_date_str}", non_mmc, is_daily=True)
+
+        with tab2:
+            display_custom_table(f"Overall MMC Report", mmc)
+            display_custom_table(f"Daily MMC: {d_date_str}", mmc, is_daily=True)
+
+    except Exception as e:
+        st.error(f"Error: {e}")
+else:
+    st.info("الرجاء رفع الملف للبدء...")
