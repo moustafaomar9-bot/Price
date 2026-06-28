@@ -69,18 +69,21 @@ def price_input_group(label_prefix, default_old_val, default_new_val, default_ol
 # تعريف كافة الفئات السعرية (قديم وجديد لكل فئة)
 all_prices_map = {}
 
-with st.sidebar.expander("فئة 500 / 520", expanded=False):
-    all_prices_map.update(price_input_group("500", 500, 520, "Sec 520 (Old)", "Sec 520 (New)"))
+# تحديث فئة Sec بالسعر الجديد 545
+with st.sidebar.expander("فئة 500 / 545", expanded=False):
+    all_prices_map.update(price_input_group("500", 500, 545, "Sec 520 (Old)", "Sec 545 (New)"))
 
-with st.sidebar.expander("فئة 620 / 650", expanded=False):
-    all_prices_map.update(price_input_group("620", 620, 650, "Basic 620 (Old)", "Basic 650 (New)"))
+# تحديث فئة Basic بالسعر الجديد 695
+with st.sidebar.expander("فئة 620 / 695", expanded=False):
+    all_prices_map.update(price_input_group("620", 620, 695, "Basic 620 (Old)", "Basic 695 (New)"))
 
-with st.sidebar.expander("فئة السنتين (1000 / الجديد)", expanded=True):
-    # هنا يمكنك تغيير الـ 1100 لأي سعر جديد مستقبلي من الواجهة
-    all_prices_map.update(price_input_group("سنتين", 1000, 1100, "2 Years 1000", "2 Years New"))
+# فئة السنتين بسعر 1100
+with st.sidebar.expander("فئة السنتين (1000 / 1100)", expanded=True):
+    all_prices_map.update(price_input_group("سنتين", 1000, 1100, "2 Years 1000", "2 Years 1100 (New)"))
 
-with st.sidebar.expander("فئة 3 سنوات (1350 / الجديد)", expanded=True):
-    all_prices_map.update(price_input_group("3 سنوات", 1350, 1500, "3 Years 1350", "3 Years New"))
+# تحديث فئة 3 سنوات بالسعر الجديد 1400
+with st.sidebar.expander("فئة 3 سنوات (1350 / 1400)", expanded=True):
+    all_prices_map.update(price_input_group("3 سنوات", 1350, 1400, "3 Years 1350", "3 Years 1400 (New)"))
 
 st.sidebar.subheader("📅 التواريخ")
 default_date = datetime.now().date()
