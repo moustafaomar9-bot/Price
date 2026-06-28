@@ -75,7 +75,7 @@ with st.sidebar.expander("فئة 500 / 545", expanded=False):
 
 # تحديث فئة Basic بالسعر الجديد 695
 with st.sidebar.expander("فئة 620 / 695", expanded=False):
-    all_prices_map.update(price_input_group("620", 650, 695, "Basic 620 (Old)", "Basic 695 (New)"))
+    all_prices_map.update(price_input_group("620", 650, 695, "Basic 650 (Old)", "Basic 695 (New)"))
 
 # فئة السنتين بسعر 1100
 with st.sidebar.expander("فئة السنتين (1000 / 1100)", expanded=True):
