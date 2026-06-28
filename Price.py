@@ -69,8 +69,8 @@ def price_input_group(label_prefix, default_old_val, default_new_val, default_ol
 # تعريف كافة الفئات السعرية (قديم وجديد لكل فئة)
 all_prices_map = {}
 
-with st.sidebar.expander("فئة 520 / 545", expanded=False):
-    all_prices_map.update(price_input_group("520", 520, 545, "Sec 520 (Old)", "Sec 545 (New)"))
+with st.sidebar.expander("فئة 500 / 520", expanded=False):
+    all_prices_map.update(price_input_group("500", 500, 520, "Sec 520 (Old)", "Sec 520 (New)"))
 
 with st.sidebar.expander("فئة 620 / 650", expanded=False):
     all_prices_map.update(price_input_group("620", 620, 650, "Basic 620 (Old)", "Basic 650 (New)"))
